@@ -1,38 +1,43 @@
 import { Injectable } from '@nestjs/common';
-import { Task } from '../interfaces/task.interface';
+import { Task } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+
+export interface CreateTaskData {
+  title: string;
+  description?: string;
+  priority: number;
+  projectId: number;
+}
 
 @Injectable()
 export class TasksRepository {
-  private tasks: Task[] = [];
+  constructor(private readonly prisma: PrismaService) {}
 
-  create(task: Task): Task {
-    this.tasks.push(task);
-    return task;
+  create(data: CreateTaskData): Promise<Task> {
+    return this.prisma.task.create({ data });
   }
 
-  findAll(): Task[] {
-    return this.tasks;
+  findAll(skip: number, take: number): Promise<Task[]> {
+    return this.prisma.task.findMany({
+      skip,
+      take,
+      orderBy: { id: 'asc' },
+    });
   }
 
-  findOne(id: string): Task | undefined {
-    return this.tasks.find((task) => task.id === id);
+  count(): Promise<number> {
+    return this.prisma.task.count();
   }
 
-  update(id: string, changes: Partial<Task>): Task | undefined {
-    const task = this.findOne(id);
-    if (!task) {
-      return undefined;
-    }
-    Object.assign(task, changes);
-    return task;
+  findOne(id: number): Promise<Task | null> {
+    return this.prisma.task.findUnique({ where: { id } });
   }
 
-  remove(id: string): Task | undefined {
-    const task = this.findOne(id);
-    if (!task) {
-      return undefined;
-    }
-    this.tasks = this.tasks.filter((item) => item.id !== id);
-    return task;
+  update(id: number, data: Partial<Task>): Promise<Task> {
+    return this.prisma.task.update({ where: { id }, data });
+  }
+
+  remove(id: number): Promise<Task> {
+    return this.prisma.task.delete({ where: { id } });
   }
 }
