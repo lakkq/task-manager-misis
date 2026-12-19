@@ -6,8 +6,8 @@ import { PrismaService } from '../prisma/prisma.service';
 export class ProjectsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(name: string): Promise<Project> {
-    return this.prisma.project.create({ data: { name } });
+  create(name: string, ownerId: number): Promise<Project> {
+    return this.prisma.project.create({ data: { name, ownerId } });
   }
 
   findAll(): Promise<Project[]> {

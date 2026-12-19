@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Task } from '@prisma/client';
+import { Prisma, Task } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface CreateTaskData {
@@ -8,6 +8,10 @@ export interface CreateTaskData {
   priority: number;
   projectId: number;
 }
+
+export type TaskWithProject = Prisma.TaskGetPayload<{
+  include: { project: true };
+}>;
 
 @Injectable()
 export class TasksRepository {
@@ -31,6 +35,13 @@ export class TasksRepository {
 
   findOne(id: number): Promise<Task | null> {
     return this.prisma.task.findUnique({ where: { id } });
+  }
+
+  findOneWithProject(id: number): Promise<TaskWithProject | null> {
+    return this.prisma.task.findUnique({
+      where: { id },
+      include: { project: true },
+    });
   }
 
   update(id: number, data: Partial<Task>): Promise<Task> {
