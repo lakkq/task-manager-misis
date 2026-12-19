@@ -1,10 +1,7 @@
-import {
-  ConflictException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { UserAlreadyExistsException } from '../common/exceptions/user-already-exists.exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -22,9 +19,7 @@ export class AuthService {
     });
 
     if (existingUser) {
-      throw new ConflictException(
-        'Пользователь с таким email уже существует',
-      );
+      throw new UserAlreadyExistsException(registerDto.email);
     }
 
     const passwordHash = await bcrypt.hash(registerDto.password, 10);

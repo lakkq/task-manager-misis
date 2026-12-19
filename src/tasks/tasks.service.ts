@@ -1,11 +1,11 @@
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Task } from '@prisma/client';
 import { RequestUser } from '../auth/interfaces/jwt-payload.interface';
+import { TaskAlreadyDoneException } from '../common/exceptions/task-already-done.exception';
 import { ProjectsRepository } from '../projects/projects.repository';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
@@ -59,7 +59,7 @@ export class TasksService {
   async markAsDone(id: number, user: RequestUser): Promise<Task> {
     const task = await this.findTaskWithAccess(id, user);
     if (task.isDone) {
-      throw new BadRequestException('Задача уже выполнена');
+      throw new TaskAlreadyDoneException(id);
     }
     return this.tasksRepository.update(id, { isDone: true });
   }
