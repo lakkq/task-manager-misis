@@ -1,98 +1,125 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Task Manager API — практические задания по курсу «Серверный JavaScript»
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Проект разбит на 5 этапов. Каждый этап — отдельный commit и git-тег:
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+| Этап | Тема | Тег |
+| ---- | ---- | --- |
+| 1 | TypeScript + NestJS Basics + CRUD & Validation | `stage-1` |
+| 2 | Repository Pattern Refactor | `stage-2` |
+| 3 | PostgreSQL + Prisma Integration | `stage-3` |
+| 4 | JWT Authentication + Roles/Ownership | `stage-4` |
+| 5 | Exception Filters & Logging + Interceptors | `stage-5` |
 
-## Description
+## Стек
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- Node.js 20, TypeScript 5, NestJS 11
+- class-validator / class-transformer, DTO + PartialType
+- PostgreSQL 16 + Prisma ORM 6
+- JWT (@nestjs/jwt, passport-jwt), bcrypt
+- Winston + nest-winston
 
-## Project setup
+## Быстрый старт
 
 ```bash
-$ npm install
+# 1. Зависимости
+npm install
+
+# 2. База данных (macOS, Homebrew)
+brew install postgresql@16
+brew services start postgresql@16
+psql -d postgres -c "create role taskmanager login password 'taskmanager' createdb;"
+psql -d postgres -c "create database taskmanager_db owner taskmanager;"
+
+# 3. Переменные окружения
+cp .env.example .env        # при необходимости поправьте DATABASE_URL
+
+# 4. Схема БД
+npx prisma migrate dev
+npx prisma generate
+
+# 5. Запуск
+npm run start:dev           # http://localhost:3000
 ```
 
-## Compile and run the project
+Если база уже была заполнена данными и схема менялась:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npx prisma migrate reset --force
 ```
 
-## Run tests
+## Переключение между этапами
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+git checkout stage-1        # код первого этапа (in-memory)
+npm install                 # если менялись зависимости
+npm run start:dev
+git checkout stage-5        # вернуться к финальной версии
 ```
 
-## Deployment
+Этапы 1–2 работают без базы данных: задачи хранятся в памяти и пропадают после перезапуска.
+Этапы 3–5 требуют PostgreSQL и применённых миграций.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Эндпоинты
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Задачи
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+| Метод | Путь | Доступ | Описание |
+| ----- | ---- | ------ | -------- |
+| POST | `/tasks` | JWT | Создать задачу (`title`, `description?`, `priority`, `projectId`) |
+| GET | `/tasks?page=1&limit=10` | публично | Список задач с пагинацией |
+| GET | `/tasks/:id` | публично | Одна задача (404, если нет) |
+| PATCH | `/tasks/:id` | JWT + владелец/admin | Обновить задачу |
+| PATCH | `/tasks/:id/done` | JWT + владелец/admin | Отметить выполненной (400, если уже done) |
+| DELETE | `/tasks/:id` | JWT + владелец/admin | Удалить задачу |
+
+### Проекты
+
+| Метод | Путь | Доступ | Описание |
+| ----- | ---- | ------ | -------- |
+| POST | `/projects` | JWT | Создать проект, `ownerId` берётся из токена |
+| GET | `/projects` | публично | Список проектов |
+| GET | `/projects/:id` | публично | Проект вместе с задачами (`include: { tasks: true }`) |
+| PATCH | `/projects/:id` | JWT + владелец/admin | Переименовать проект |
+| DELETE | `/projects/:id` | JWT + `admin` | Удалить проект (каскадно удаляются задачи) |
+
+### Аутентификация
+
+| Метод | Путь | Доступ | Описание |
+| ----- | ---- | ------ | -------- |
+| POST | `/auth/register` | публично | Регистрация (409 при дубликате email) |
+| POST | `/auth/login` | публично | Логин, возвращает `access_token` |
+| GET | `/auth/profile` | JWT | Текущий пользователь из токена |
+
+## Структура
+
+```
+src/
+  auth/                 # JWT-стратегия, guard'ы, роли, DTO
+  common/
+    exceptions/         # UserAlreadyExistsException, TaskAlreadyDoneException
+    filters/            # AllExceptionsFilter
+    interceptors/       # ResponseTransformInterceptor, RequestTimingInterceptor
+    logger/             # winston.config.ts
+  prisma/               # PrismaService, PrismaModule
+  projects/             # CRUD проектов
+  tasks/
+    dto/                # CreateTaskDto, UpdateTaskDto
+    repositories/       # TasksRepository
+    tasks.controller.ts
+    tasks.service.ts
+    tasks.module.ts
+prisma/
+  schema.prisma
+  migrations/
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Postman
 
-## Resources
+Импортируйте `postman/Task-Manager-API.postman_collection.json`. Коллекция разложена по папкам
+«Этап 1» … «Этап 5». В переменных коллекции уже заданы `baseUrl`, `tokenA`, `tokenB`,
+`projectId`, `taskId`; токены и id подставляются автоматически из ответов на login/create.
 
-Check out a few resources that may come in handy when working with NestJS:
+## Логи
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Winston пишет в `logs/combined.log` (все запросы) и `logs/error.log` (только ошибки).
+Папка создаётся автоматически при первом запуске.
